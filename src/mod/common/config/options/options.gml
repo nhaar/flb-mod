@@ -5,6 +5,7 @@ function get_options()
 {
     return create_array(
         "30tbps",
+        "frametimer",
         "mercy_percentage_ch1",
         "hp_display",
         "doorwarp_indicator",
@@ -26,6 +27,8 @@ function get_option_default(name)
     {
         case "30tbps":
             return true;
+        case "frametimer":
+            return false;
         case "mercy_percentage_ch1":
             return "debug";
         case "hp_display":
@@ -62,6 +65,8 @@ function get_option_button_text(name)
     {
         case "30tbps":
             return "30 TBPS Mod";
+        case "frametimer":
+            return "IGT is based on frames instead of real time";
         case "mercy_percentage_ch1":
             return "Mercy Percentages in Chapter 1";
         case "hp_display":
@@ -98,6 +103,8 @@ function get_option_button_desc(name)
     {
         case "30tbps":
             return "The Wrist Protector will run at 30 TBPS, just like the 30 TBPS mod";
+        case "frametimer":
+            return "The timer will increment every frame as opposed to using real time. This can be inaccurate due\nto no lag being considered, but will make the timer match speedups";
         case "mercy_percentage_ch1":
             return "In Chapter 1, mercy percentages don't normally show.\nWith this, they will display";
         case "hp_display":

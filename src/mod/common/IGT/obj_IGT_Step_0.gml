@@ -8,7 +8,14 @@ if (!read_config_value("timer_on"))
 
 // increment by the amount of microseconds between frames
 // this is an instance variable because it should be saved in savestates
-current_frame_time += delta_time
+if (is_option_active("frametimer"))
+{
+    current_frame_time += 33333.333333333336;
+}
+else
+{
+    current_frame_time += delta_time;
+}
 
 // warn player when max splits reached
 if (split_times[19] != -2)
