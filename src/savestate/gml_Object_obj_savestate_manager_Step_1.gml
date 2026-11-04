@@ -355,7 +355,7 @@ for (i = 0; i < array_length(all_globals); i++)
 {
     var name = all_globals[i];
     
-    if (string_pos("@@", name) == 1 || array_contains_manual(EXEMPT_GLOBALS, name))
+    if (string_pos("@@", name) == 1)
         continue;
     
     var value = variable_global_get(name);
@@ -476,6 +476,19 @@ while (i >= 0)
 save_game_info.call_laters = call_laters;
 save_game_info.audio_master_gain = audio_get_master_gain(0);
 save_game_info.randomizer_seed = random_get_seed();
+
+if (!is_undefined(_video_get_status) && _video_get_status() != 0 && current_video_path != "")
+{
+    save_game_info.video = 
+    {
+        path: current_video_path,
+        position: _video_get_position(),
+        volume: _video_get_volume(),
+        loop: _video_is_looping(),
+        paused: current_video_path == 3
+    };
+}
+
 var json_string = json_stringify(save_game_info, false);
 var buffer_size = string_byte_length(json_string) + 1;
 var save_buffer = buffer_create(buffer_size, buffer_fixed, 1);
