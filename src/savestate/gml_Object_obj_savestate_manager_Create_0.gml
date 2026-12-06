@@ -3,21 +3,28 @@ if (instance_number(obj_savestate_manager) > 1)
 
 LOAD_SEED = false;
 EXEMPT_OBJECTS = [];
-EXEMPT_GLOBALS = [];
+EXEMPT_GLOBALS = 
+{
+    config: "ds_map",
+    debug_keybinds_on: "bool"
+};
 ref_type_exists = string_digits(string(id)) != string(id);
-_call_later = undefined;
-_call_cancel = undefined;
+var scripts = ["call_later", "call_cancel", "video_get_status", "video_pause", "video_seek_to", "video_set_volume", "video_enable_loop", "video_resume", "video_get_position", "video_get_volume", "video_is_looping"];
+
+for (var i = 0; i < array_length(scripts); i++)
+    variable_instance_set(id, "_" + scripts[i], undefined);
 
 for (var i = 0; script_exists(i); i++)
 {
     var script_name = script_get_name(i);
     
-    if (script_name == "call_later")
-        _call_later = i;
-    else if (script_name == "call_cancel")
-        _call_cancel = i;
+    if (array_contains_manual(scripts, script_name))
+    {
+        variable_instance_set(id, "_" + script_name, i);
+        array_delete(scripts, array_get_index_manual(scripts, script_name), 1);
+    }
     
-    if (!is_undefined(_call_later) && !is_undefined(_call_cancel))
+    if (array_length(scripts) == 0)
         break;
 }
 
@@ -52,7 +59,7 @@ known_runtime_paths = {};
 known_surfaces = {};
 known_mp_grids = [];
 known_call_laters = [];
-known_mutable_objects = [];
+known_mutable_objects = {};
 instance_path_info = {};
 layer_element_map = {};
 deactivated_insts = {};
@@ -75,6 +82,8 @@ while (path_exists(runtime_path_start))
 runtime_sprite_max_id = runtime_sprite_start - 1;
 runtime_path_max_id = runtime_path_start - 1;
 surface_max_id = 0;
+current_video_path = "";
+exempt_global_data = {};
 
 function savestate_dir()
 {
@@ -366,7 +375,7 @@ function decode_data_type(arg0, arg1 = true)
             
             if (type == "constructor")
             {
-                var func_id = asset_get_index(arg0.const_func);
+                var func_id = method({}, asset_get_index(arg0.const_func)); 
                 struct = new func_id();
             }
             
@@ -556,7 +565,12 @@ function set_globals(arg0, arg1 = false)
     var existing_globals = variable_instance_get_names(-5);
     
     for (var i = 0; i < array_length(existing_globals); i++)
+    {
+        if (array_contains_manual(variable_struct_get_names(EXEMPT_GLOBALS), existing_globals[i]))
+            continue;
+        
         variable_struct_remove(-5, existing_globals[i]);
+    }
     
     var global_names = variable_struct_get_names(arg0);
     
@@ -564,7 +578,7 @@ function set_globals(arg0, arg1 = false)
     {
         var name = global_names[i];
         
-        if (name == "room" || name == "game_speed" || array_contains_manual(EXEMPT_GLOBALS, name))
+        if (name == "room" || name == "game_speed")
             continue;
         
         var info = variable_struct_get(arg0, name);
@@ -743,5 +757,48 @@ function start_load()
     loading = true;
     instance_activate_all_logged();
     destroy_all_insts();
+    known_mutable_objects = 
+    {
+        array: [],
+        struct: []
+    };
+    save_exempt_globals();
     alarm[1] = 1;
+}
+
+function save_exempt_globals()
+{
+    exempt_global_data = {};
+    var global_names = variable_struct_get_names(EXEMPT_GLOBALS);
+    
+    for (var i = 0; i < array_length(global_names); i++)
+    {
+        var name = global_names[i];
+        var global_type = variable_struct_get(EXEMPT_GLOBALS, name);
+        var value = variable_global_get(name);
+        
+        switch (global_type)
+        {
+            case "ds_list":
+                value = encode_data_type(ds_list_to_array(value));
+                value.array_id = -(i + 1);
+                break;
+            
+            case "ds_map":
+                value = encode_data_type(ds_map_to_struct(value));
+                value.struct_id = -(i + 1);
+                break;
+            
+            case "ds_pqueue":
+                value = encode_data_type(ds_pqueue_to_json(value));
+                value.array_id = -(i + 1);
+                break;
+            
+            default:
+                value = encode_data_type(value);
+                break;
+        }
+        
+        variable_struct_set(exempt_global_data, name, value);
+    }
 }

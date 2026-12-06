@@ -382,3 +382,19 @@ function instance_activate_object_logged(arg0)
     
     return instance_activate_object(arg0);
 }
+
+function video_open_logged(arg0)
+{
+    with (obj_savestate_manager)
+        current_video_path = arg0;
+    
+    return video_open(arg0);
+}
+
+function video_close_logged()
+{
+    with (obj_savestate_manager)
+        current_video_path = "";
+    
+    return video_close();
+}

@@ -23,6 +23,23 @@ var emitters = load_game_info.emitters;
 var listener_info = load_game_info.listener;
 var sprite_folder = savestate_dir() + "Sprites/";
 var surface_folder = savestate_dir() + "Surfaces/";
+
+if (!is_undefined(_video_get_status) && _video_get_status() != 0)
+    video_close_logged();
+
+if (variable_struct_exists(load_game_info, "video"))
+{
+    var video_info = load_game_info.video;
+    video_open_logged(video_info.path);
+    _video_pause();
+    _video_seek_to(10 * video_info.position);
+    _video_set_volume(video_info.volume);
+    _video_enable_loop(video_info.loop);
+    
+    if (!video_info.paused)
+        _video_resume();
+}
+
 known_sprites = {};
 
 for (i = runtime_sprite_start; sprite_exists(i) || i <= runtime_sprite_max_id; i++)
@@ -357,6 +374,69 @@ for (i = 0; i < array_length(layer_names); i++)
             default:
                 break;
         }
+    }
+}
+
+var exempt_global_names = variable_struct_get_names(exempt_global_data);
+var ds_type_struct = 
+{
+    ds_list: ds.lists,
+    ds_map: ds.maps,
+    ds_pqueue: ds.pqueues
+};
+
+for (i = 0; i < array_length(exempt_global_names); i++)
+{
+    var global_name = exempt_global_names[i];
+    var saved_value = variable_struct_get(exempt_global_data, global_name);
+    var global_existed = array_contains_manual(variable_struct_get_names(globals), global_name);
+    var global_type = variable_struct_get(EXEMPT_GLOBALS, global_name);
+    var vanilla_value = global_existed ? decode_data_type(variable_struct_get(globals, global_name)) : undefined;
+    
+    switch (global_type)
+    {
+        case "ds_list":
+            if (global_existed)
+            {
+                ds.lists[vanilla_value] = saved_value;
+            }
+            else
+            {
+                array_push(ds.lists, saved_value);
+                variable_global_set(global_name, array_length(ds.lists) - 1);
+            }
+            
+            break;
+        
+        case "ds_map":
+            if (global_existed)
+            {
+                ds.maps[vanilla_value] = saved_value;
+            }
+            else
+            {
+                array_push(ds.maps, saved_value);
+                variable_global_set(global_name, array_length(ds.maps) - 1);
+            }
+            
+            break;
+        
+        case "ds_pqueue":
+            if (global_existed)
+            {
+                ds.pqueues[vanilla_value] = saved_value;
+            }
+            else
+            {
+                array_push(ds.pqueues, saved_value);
+                variable_global_set(global_name, array_length(ds.pqueues) - 1);
+            }
+            
+            break;
+        
+        case "default":
+            variable_global_set(global_name, decode_data_type(saved_value));
+            break;
     }
 }
 
