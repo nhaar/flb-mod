@@ -257,6 +257,27 @@ void BuildMod (DeltaruneVersion version)
     if (version != DeltaruneVersion.ChapterSelect)
     {
         BuildSavestate(Path.Combine(Path.GetDirectoryName(scriptPath), "savestate"));
+
+        // look for platforming objects to add boundary boxes for
+        if (Data.GameObjects.ByName("obj_plat_player") != null)
+        {
+            // look for any objects which have a collision event with the player (or related objects)
+            List<UndertaleCode> toDump = Data.Code.Where(c => Regex.IsMatch(c.Name.Content, @"^gml_Object_.+_Collision_obj_plat_(?:hbx|slash_hbx|player)$")).ToList();
+            UndertaleCode modInit = Data.Code.ByName("gml_GlobalScript_mod_init");
+            string toPrepend = "global.plat_boundary_objs = ds_list_create(); ds_list_add(global.plat_boundary_objs";
+
+            foreach (UndertaleCode code in toDump)
+            {
+                var match = Regex.Match(code.Name.Content, @"^gml_Object_(.+?)_Collision");
+
+                if (match.Success && match.Groups[1].Value != "obj_plat_combatstarter" && !toPrepend.Contains(match.Groups[1].Value))
+                    toPrepend += ("," + match.Groups[1].Value);
+            }
+
+            // add all that to the start of mod_init
+            importGroup.QueuePrepend(modInit, toPrepend + "); global.plat_boundary_objs_len = ds_list_size(global.plat_boundary_objs);" + Environment.NewLine);
+            importGroup.Import();
+        }
     }
 }
 
