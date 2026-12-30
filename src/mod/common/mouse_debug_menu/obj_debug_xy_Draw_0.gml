@@ -32,7 +32,8 @@ if (main_focus)
         {
             selected_object = -898;
         }
-        
+    
+    #if !CH1
         if (instance_exists(obj_actor))
         {
             obj_check = collision_rectangle(x - 2, y - 2, x + 2, y + 2, obj_actor, false, true);
@@ -50,6 +51,7 @@ if (main_focus)
                     selected_object = obj_check;
             }
         }
+    #endif
     }
 }
 
@@ -59,10 +61,12 @@ if (main_focus)
     {
         mouse_held++;
         mouse_held_minimum = 5;
-        
+    
+    #if !CH1
         if (selected_object.object_index == obj_actor)
             mouse_held_minimum = 15;
-        
+    #endif
+
         if (mouse_held >= mouse_held_minimum && i_ex(selected_object))
         {
             selected_object.x = x - (selected_object.sprite_width / 2);
@@ -282,7 +286,8 @@ if (i_ex(selected_object))
             }
         }
     }
-    
+
+#if !CH1
     if (so.object_index == obj_actor)
     {
         if (mouse_wheel_up() && enable_mouse_wheel)
@@ -496,6 +501,7 @@ if (i_ex(selected_object))
             draw_text(x, y, string_hash_to_newline(copymessage));
         }
     }
+#endif
 }
 
 enum e__VW

@@ -47,7 +47,70 @@ function draw_boundary_boxes()
         var chaseenemy = get_object_implicit_chapter("obj_chaseenemy")
         var interactable_object = get_object_implicit_chapter("obj_interactable")
         var solid_block = get_object_implicit_chapter("obj_solidblock")
-        if i_ex(mainchara)
+        var plat_player = get_object_implicit_chapter("obj_plat_player")
+        var plat_floor = get_object_implicit_chapter("obj_plat_floor")
+        var sblock = noone
+
+        // platforming hitboxes
+        // look in main.csx for destructibles and enemies
+        if (i_ex(plat_player))
+        {
+            draw_set_color(c_aqua)
+            draw_rectangle_in_instance(plat_player)
+
+            /* removed for now, it's a little annoying to look at
+            if (instance_exists(obj_plat_hbx))
+                draw_rectangle_in_instance(obj_plat_hbx)
+            */
+
+            if (global.bboxVisible == 2)
+            {
+                with (plat_floor)
+                {
+                    var block_number = instance_number(plat_floor)
+                    for (var i = 0; i < block_number; i++)
+                    {
+                        draw_set_color(c_blue)
+                        sblock = instance_find(plat_floor, i)
+
+                        with (obj_plat_follower)
+                        {
+                            if (sblock == platform)
+                            {
+                                if (sprite_index == spr_plat_ralsei_hanging_torso || sprite_index == spr_plat_ralsei_falling)
+                                    draw_set_color(c_aqua)
+                                else
+                                    sblock = noone
+                                break
+                            }
+                        }
+
+                        if (sblock != noone)
+                            draw_rectangle_in_instance(sblock)
+                    }
+                }
+
+                for (var i = 0; i < global.plat_boundary_objs_len; i++)
+                {
+                    with (ds_list_find_value(global.plat_boundary_objs, i))
+                    {
+                        if (visible)
+                        {
+                            draw_set_color((string_pos("_enm_", object_get_name(object_index)) != 0) ? c_red : c_blue)
+                            draw_rectangle_in_instance(id)
+                        }
+                    }
+                }
+
+                draw_set_color(c_purple)
+                with (obj_platswap_statue)
+                {
+                    if (visible)
+                        draw_rectangle_in_instance(id)
+                }
+            }
+        }
+        else if i_ex(mainchara)
         {
             // signal wrong warp state in ch2+
             if (global.chapter >= 2 && mainchara.roomenterfreezeend == 0)
@@ -78,44 +141,49 @@ function draw_boundary_boxes()
                 draw_set_color(c_red)
             }
             draw_rectangle(mainchara.x, mainchara.y, mainchara.x + 2, mainchara.y + 2, false)
-        }
-        if (global.bboxVisible == 2)
-        {
-            draw_set_color(c_red)
-            // drawing around every overworld enemy
-            draw_rectangle_in_every_instance(chaseenemy)
-            draw_set_color(c_purple)
-            // drawing around every interactable object
-            draw_rectangle_in_every_instance(interactable_object)
-            draw_set_color(c_blue)
-            if i_ex(solid_block)
+
+            if (global.bboxVisible == 2)
             {
-                var block_number = instance_number(solid_block)
-                for (var i = 0; i < block_number; i++)
+                draw_set_color(c_red)
+                // drawing around every overworld enemy
+                draw_rectangle_in_every_instance(chaseenemy)
+                draw_set_color(c_purple)
+                // drawing around every visible interactable object
+                with (interactable_object)
                 {
-                    sblock = instance_find(solid_block, i)
-                    var forbidden_objects = create_array
-                    (
-                        get_object_implicit_chapter("obj_sur_dark"),
-                        get_object_implicit_chapter("obj_sur"),
-                        get_object_implicit_chapter("obj_sul"),
-                        get_object_implicit_chapter("obj_sdr"),
-                        get_object_implicit_chapter("obj_sdl_dark"),
-                        get_object_implicit_chapter("obj_sdl")
-                    )
-                    var do_draw = true
-                    var forbidden_length = array_length(forbidden_objects)
-                    for (var j = 0; j < forbidden_length; j++)
+                    if (visible)
+                        draw_rectangle_in_instance(id)
+                }
+                draw_set_color(c_blue)
+                if i_ex(solid_block)
+                {
+                    var block_number = instance_number(solid_block)
+                    for (var i = 0; i < block_number; i++)
                     {
-                        if (sblock.object_index == forbidden_objects[j])
+                        sblock = instance_find(solid_block, i)
+                        var forbidden_objects = create_array
+                        (
+                            get_object_implicit_chapter("obj_sur_dark"),
+                            get_object_implicit_chapter("obj_sur"),
+                            get_object_implicit_chapter("obj_sul"),
+                            get_object_implicit_chapter("obj_sdr"),
+                            get_object_implicit_chapter("obj_sdl_dark"),
+                            get_object_implicit_chapter("obj_sdl")
+                        )
+                        var do_draw = true
+                        var forbidden_length = array_length(forbidden_objects)
+                        for (var j = 0; j < forbidden_length; j++)
                         {
-                            do_draw = false
-                            break
+                            if (sblock.object_index == forbidden_objects[j])
+                            {
+                                do_draw = false
+                                break
+                            }
                         }
-                    }
-                    if do_draw
-                    {
-                        draw_rectangle_in_instance(sblock)
+                        if do_draw
+                        {
+                            draw_rectangle_in_instance(sblock)
+                        }
                     }
                 }
             }
@@ -176,9 +244,7 @@ function update_doors_visibility(is_visible)
 {
     var doors = create_array
     (
-        #if !CH1
-            obj_doorAny,
-        #endif
+        get_object_implicit_chapter("obj_doorAny"),
         get_object_implicit_chapter("obj_doorA"),
         get_object_implicit_chapter("obj_doorB"),
         get_object_implicit_chapter("obj_doorC"),
@@ -192,7 +258,10 @@ function update_doors_visibility(is_visible)
         get_object_implicit_chapter("obj_doorX"),
         get_object_implicit_chapter("obj_doorW"),
         get_object_implicit_chapter("obj_doorX_musfade"),
-        get_object_implicit_chapter("obj_doorw_musfade")
+        get_object_implicit_chapter("obj_doorw_musfade"),
+        get_object_implicit_chapter("obj_doorAnyHorz"),
+        get_object_implicit_chapter("obj_doorAnyModespecific"),
+        get_object_implicit_chapter("obj_doorAnyVert")
     )
     update_objects_visibility(doors, is_visible)
 }
@@ -204,14 +273,32 @@ is_visible (Boolean): the visibility to set
 */
 function update_walls_visibility(is_visible)
 {
-    var walls = create_array
-    (
-        get_object_implicit_chapter("obj_sur_dark"),
-        get_object_implicit_chapter("obj_sur"),
-        get_object_implicit_chapter("obj_sul"),
-        get_object_implicit_chapter("obj_sdr"),
-        get_object_implicit_chapter("obj_sdl_dark"),
-        get_object_implicit_chapter("obj_sdl")
-    )
+    var walls;
+
+#if !CH1 && !CH2 && !CH3 && !CH4
+    if (instance_exists(obj_plat_player) || object_index == obj_platswap)
+#else
+    if (false)
+#endif
+    {
+        walls = create_array
+        (
+            get_object_implicit_chapter("obj_plat_slope"),
+            get_object_implicit_chapter("obj_plat_slope_runner"),
+            get_object_implicit_chapter("obj_plat_zipline")
+        )
+    }
+    else
+    {
+        walls = create_array
+        (
+            get_object_implicit_chapter("obj_sur_dark"),
+            get_object_implicit_chapter("obj_sur"),
+            get_object_implicit_chapter("obj_sul"),
+            get_object_implicit_chapter("obj_sdr"),
+            get_object_implicit_chapter("obj_sdl_dark"),
+            get_object_implicit_chapter("obj_sdl")
+        );
+    }
     update_objects_visibility(walls, is_visible)   
 }
